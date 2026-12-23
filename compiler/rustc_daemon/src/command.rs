@@ -1,5 +1,4 @@
 use std::env;
-use std::env::Vars;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
@@ -42,7 +41,7 @@ impl DaemonJob {
             lint_caps,
             extra_symbols,
             file_loader: None,
-            psess_created: None,
+            sess_created: None,
             track_state: None,
             register_lints: None,
             override_queries: None,
@@ -92,7 +91,7 @@ impl DaemonJob {
             ice_file,
             file_loader: None,
             lint_caps: Default::default(),
-            psess_created: None,
+            sess_created: None,
             track_state: None,
             register_lints: None,
             override_queries: None,

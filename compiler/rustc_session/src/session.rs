@@ -6,7 +6,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::{env, io};
-
+use std::env::VarError;
 use rustc_abi::PackCoroutineLayout;
 use rustc_data_structures::fx::{FxHashMap, FxHashSet, FxIndexSet};
 use rustc_data_structures::profiling::{SelfProfiler, SelfProfilerRef};
@@ -976,6 +976,12 @@ impl Session {
     /// Should metadata be embedded within .rlib and .dylib files?
     pub fn embed_metadata(&self) -> bool {
         self.opts.cg.embed_metadata.or(self.opts.unstable_opts.embed_metadata).unwrap_or(true)
+    }
+
+    pub fn lookup_env(&self, key: Symbol) -> Result<Symbol, VarError> {
+        let val = env::var(key.as_str()).map(|v| Symbol::intern(&v));
+        self.env_depinfo.borrow_mut().insert((key, val.clone().ok()));
+        val
     }
 }
 

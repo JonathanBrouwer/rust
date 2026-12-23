@@ -337,7 +337,7 @@ pub struct Config {
     pub lint_caps: FxHashMap<LintId, Level>,
 
     /// This is a callback from the driver that is called when [`ParseSess`] is created.
-    pub psess_created: Option<Box<dyn FnOnce(&mut ParseSess) + Send>>,
+    pub sess_created: Option<Box<dyn FnOnce(&mut Session) + Send>>,
 
     /// This is a callback to track otherwise untracked state used by the caller.
     ///
@@ -477,8 +477,8 @@ pub fn run_compiler<R: Send>(config: Config, f: impl FnOnce(&Compiler) -> R + Se
 
             sess.check_config = parse_check_cfg(&sess, config.crate_check_cfg);
 
-            if let Some(psess_created) = config.psess_created {
-                psess_created(&mut sess.psess);
+            if let Some(sess_created) = config.sess_created {
+                sess_created(&mut sess);
             }
 
             if let Some(track_state) = config.track_state {

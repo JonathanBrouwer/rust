@@ -225,7 +225,7 @@ pub fn compiler_entrypoint(at_args: &[String], callbacks: &mut (dyn Callbacks + 
         ice_file,
         file_loader: None,
         lint_caps: Default::default(),
-        psess_created: None,
+        sess_created: None,
         track_state: None,
         register_lints: None,
         override_queries: None,

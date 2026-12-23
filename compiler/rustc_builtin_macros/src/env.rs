@@ -3,7 +3,6 @@
 // interface.
 //
 
-use std::env;
 use std::env::VarError;
 
 use rustc_ast::tokenstream::TokenStream;
@@ -16,12 +15,6 @@ use thin_vec::thin_vec;
 
 use crate::diagnostics;
 use crate::util::{expr_to_string, get_exprs_from_tts, get_single_expr_from_tts};
-
-fn lookup_env(var: Symbol) -> Result<Symbol, VarError> {
-    let var = var.as_str();
-    // Try to retrieve the environment variable from rustc's environment.
-    Ok(Symbol::intern(&env::var(var)?))
-}
 
 pub(crate) fn expand_option_env<'cx>(
     cx: &'cx mut ExtCtxt<'_>,
@@ -46,8 +39,7 @@ pub(crate) fn expand_option_env<'cx>(
     };
 
     let sp = cx.with_def_site_ctxt(sp);
-    let value = lookup_env(var);
-    cx.sess.env_depinfo.borrow_mut().insert((var, value.as_ref().ok().copied()));
+    let value = cx.sess.lookup_env(var);
     let e = match value {
         Err(VarError::NotPresent) => {
             let lt = cx.lifetime(sp, Ident::new(kw::StaticLifetime, sp));
@@ -119,8 +111,7 @@ pub(crate) fn expand_env<'cx>(
     };
 
     let span = cx.with_def_site_ctxt(sp);
-    let value = lookup_env(var);
-    cx.sess.env_depinfo.borrow_mut().insert((var, value.as_ref().ok().copied()));
+    let value = cx.sess.lookup_env(var);
     let e = match value {
         Err(VarError::NotPresent) => {
             let var_str = var.as_str();
