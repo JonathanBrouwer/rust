@@ -36,7 +36,7 @@ pub fn run(
     args: &[String],
     dcx: &mut EarlyDiagCtxt,
     using_internal_features: &'static AtomicBool,
-    spawn_job: impl FnMut(Config),
+    spawn_job: impl Fn(Config) + Sync,
 ) {
     if cfg!(not(unix)) {
         dcx.early_fatal("`-Z daemon` currently only works on unix systems");
@@ -79,7 +79,7 @@ pub fn run(
                 // this shouldn't really happen anyways as the daemon removes the file on drop.
                 if let Err(err) = fs::remove_file(&daemon_path) {
                     dcx.early_fatal(format!(
-                        "rustc daemon is unresponsive, but failed to remove its file: {err}"
+                        "rustc daemon is unresponsive, but failed to remove its file `{}`: {err}", daemon_path.display()
                     ))
                 }
                 let listener = match Listener::bind(&daemon_path) {

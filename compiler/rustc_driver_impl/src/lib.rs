@@ -236,7 +236,7 @@ pub fn compiler_entrypoint(at_args: &[String], callbacks: &mut (dyn Callbacks + 
 
     callbacks.config(&mut config);
 
-    if let Some(daemon_cmd) = config.opts.unstable_opts.daemon {
+    if let Some(daemon_cmd) = config.opts.unstable_opts.daemon && let Input::File(_) = config.input {
         rustc_daemon::run(
             daemon_cmd,
             config,
@@ -245,7 +245,9 @@ pub fn compiler_entrypoint(at_args: &[String], callbacks: &mut (dyn Callbacks + 
             &USING_INTERNAL_FEATURES,
             |config| {
                 interface::run_compiler(config, |compiler| {
-                    compiler_entrypoint_body(compiler, callbacks, false, false, true)
+                    struct NoopCallbacks;
+                    impl Callbacks for NoopCallbacks { }
+                    compiler_entrypoint_body(compiler, &mut NoopCallbacks, false, false, true)
                 })
             },
         );

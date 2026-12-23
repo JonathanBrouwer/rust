@@ -1,3 +1,5 @@
+use std::env;
+use std::env::Vars;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
@@ -19,6 +21,8 @@ pub(crate) struct DaemonJob {
     output_dir: Option<PathBuf>,
     output_file: Option<OutFileName>,
     ice_file: Option<PathBuf>,
+
+    env: Vec<(String, String)>,
 }
 
 impl DaemonJob {
@@ -48,12 +52,14 @@ impl DaemonJob {
             && lint_caps.is_empty()
             && extra_symbols.is_empty()
         {
+            let env = env::vars().collect::<Vec<_>>();
             DaemonJob {
                 args: args.to_vec(),
                 input: input.clone(),
                 output_dir: output_dir.clone(),
                 output_file: output_file.clone(),
                 ice_file: ice_file.clone(),
+                env,
             }
         } else {
             dcx.early_fatal("cannot use `-Z daemon` with this rustc driver")
@@ -65,7 +71,7 @@ impl DaemonJob {
         using_internal_features: &'static AtomicBool,
         dcx: &mut EarlyDiagCtxt,
     ) -> Config {
-        let DaemonJob { args, input, output_dir, output_file, ice_file } = self;
+        let DaemonJob { args, input, output_dir, output_file, ice_file, env } = self;
         let mut options = getopts::Options::new();
         let optgroups = config::rustc_optgroups();
         for option in &optgroups {

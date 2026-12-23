@@ -13,6 +13,7 @@ pub(crate) struct DaemonClient {
 impl DaemonClient {
     /// Will send the command to the daemon, execute it, and wait for it to finish before returning
     pub(crate) fn execute(mut self, cmd: DaemonCommand, dcx: &mut EarlyDiagCtxt) {
+        eprintln!("starting job!");
         let cmd = serde_json::to_vec(&cmd).expect("can serialize `DaemonCommand` to vec");
         if let Err(e) = self.stream.write_all(&cmd) {
             dcx.early_fatal(format!("failed to write daemon command to socket: {e}"))
@@ -23,5 +24,6 @@ impl DaemonClient {
         if let Err(e) = self.stream.read_to_end(&mut vec![]) {
             dcx.early_fatal(format!("failed read reply from daemon socket stream: {e}"))
         }
+        eprintln!("finished job!");
     }
 }

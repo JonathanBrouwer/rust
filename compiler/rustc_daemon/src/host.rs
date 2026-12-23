@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, thread};
 use std::io::BufReader;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -20,27 +20,32 @@ impl DaemonHost {
         self,
         using_internal_features: &'static AtomicBool,
         dcx: &mut EarlyDiagCtxt,
-        mut spawn_job: impl FnMut(Config),
+        spawn_job: impl Fn(Config) + Sync,
     ) {
-        // Start serving requests
-        //
-        // FIXME: Currently the daemon is completely serial, this is fine if we go for the daemon-per-crate model.
-        // This will become a huge bottleneck if we go for a global daemon model.
-        loop {
-            let mut client = match self.listener.accept() {
-                Ok((client, _)) => client,
-                Err(err) => {
-                    dcx.early_fatal(format!("failed to accept new daemon socket connection: {err}"))
-                }
-            };
-            let job = match serde_json::from_reader(BufReader::new(&mut client)) {
-                Ok(DaemonCommand::Kill) => break,
-                Ok(DaemonCommand::Job(job)) => job,
-                Err(err) => dcx.early_fatal(format!("failed to deserialize daemon command: {err}")),
-            };
+        let spawn_job = &spawn_job;
 
-            spawn_job(job.into_config(using_internal_features, dcx));
-        }
+        // Start serving requests
+        thread::scope(|s| {
+            loop {
+                let mut client = match self.listener.accept() {
+                    Ok((client, _)) => client,
+                    Err(err) => {
+                        dcx.early_fatal(format!("failed to accept new daemon socket connection: {err}"))
+                    }
+                };
+                let job = match serde_json::from_reader(BufReader::new(&mut client)) {
+                    Ok(DaemonCommand::Kill) => break,
+                    Ok(DaemonCommand::Job(job)) => job,
+                    Err(err) => dcx.early_fatal(format!("failed to deserialize daemon command: {err}")),
+                };
+
+                let config = job.into_config(using_internal_features, dcx);
+                s.spawn(move || {
+                    spawn_job(config);
+                    drop(client);
+                });
+            }
+        });
     }
 }
 
